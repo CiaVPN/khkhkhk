@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     private RadioButton firstMode;
     private RadioButton updateMode;
     private TextView sourceLabel;
+    private TextView keyHint;
     private TextView resultLabel;
     private TextView logView;
     private TextView statusLabel;
@@ -267,7 +268,7 @@ public class MainActivity extends Activity {
         });
         copyKey.setOnClickListener(v -> copyText(keyInput.getText().toString(), "کلید ثبت‌نام"));
         addSpace(keyCard, 6);
-        TextView keyHint = text("", 11, 0xFF63708A, false);
+        keyHint = text("", 11, 0xFF63708A, false);
         keyHint.setTag("key-hint");
         keyCard.addView(keyHint);
 
@@ -330,6 +331,7 @@ public class MainActivity extends Activity {
         RadioButton radio = new RadioButton(this);
         radio.setText(label);
         radio.setTag(value);
+        radio.setId(View.generateViewId());
         radio.setTextSize(13);
         radio.setTypeface(vazir);
         radio.setTextColor(0xFF34415F);
@@ -406,25 +408,11 @@ public class MainActivity extends Activity {
     }
 
     private void updateKeyHint(boolean enabled) {
-        for (int i = 0; i < getContentRoot().getChildCount(); i++) {
-            View child = getContentRoot().getChildAt(i);
-            if (child instanceof LinearLayout) {
-                LinearLayout candidate = (LinearLayout) child;
-                for (int j = 0; j < candidate.getChildCount(); j++) {
-                    View item = candidate.getChildAt(j);
-                    if (item instanceof TextView && "key-hint".equals(item.getTag())) {
-                        ((TextView) item).setText(enabled
-                                ? "کلید به‌صورت Secret با نام ENROLL_KEY منتشر می‌شود؛ همین مقدار باید در تنظیمات BMT وارد شود."
-                                : "بدون کلید: هر کسی که نشانی رله را بداند می‌تواند برای ثبت ARM تلاش کند.");
-                    }
-                }
-            }
+        if (keyHint != null) {
+            keyHint.setText(enabled
+                    ? "کلید به‌صورت Secret با نام ENROLL_KEY منتشر می‌شود؛ همین مقدار باید در تنظیمات BMT وارد شود."
+                    : "بدون کلید: هر کسی که نشانی رله را بداند می‌تواند برای ثبت ARM تلاش کند.");
         }
-    }
-
-    private ViewGroup getContentRoot() {
-        View content = findViewById(android.R.id.content);
-        return content instanceof ViewGroup ? (ViewGroup) content : new LinearLayout(this);
     }
 
     private void restoreSettings() {
