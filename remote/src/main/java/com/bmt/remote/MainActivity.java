@@ -26,6 +26,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -63,6 +64,7 @@ public class MainActivity extends Activity {
     private Button openButton;
     private boolean codeVisible = false;
     private String lastLogs = "";
+    private ProfileVault profileVault;
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -97,6 +99,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
             font = Typeface.create("sans-serif", Typeface.NORMAL);
         }
+        try { profileVault = new ProfileVault(this); } catch (Exception e) { Toast.makeText(this, "ذخیره‌سازی امن در دسترس نیست.", Toast.LENGTH_LONG).show(); }
         buildUi();
     }
 
@@ -272,6 +275,20 @@ public class MainActivity extends Activity {
         nameInput = field("مثلاً دفتر مرکزی", false);
         codeCard.addView(nameInput, full(50));
 
+        LinearLayout profileActions = new LinearLayout(this);
+        profileActions.setOrientation(LinearLayout.HORIZONTAL);
+        profileActions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Button saveProfile = button("ذخیره امن", 0xFFE4F4EF, 0xFF176B58);
+        Button loadProfile = button("پروفایل‌ها", 0xFFE8F1F4, INK);
+        Button deleteProfile = button("حذف", 0xFFFFE8E8, 0xFFB3261E);
+        profileActions.addView(saveProfile, new LinearLayout.LayoutParams(0, dp(48), 1));
+        profileActions.addView(loadProfile, new LinearLayout.LayoutParams(0, dp(48), 1));
+        profileActions.addView(deleteProfile, new LinearLayout.LayoutParams(0, dp(48), 1));
+        codeCard.addView(profileActions, full(52));
+        saveProfile.setOnClickListener(v -> saveProfile());
+        loadProfile.setOnClickListener(v -> chooseProfile(false));
+        deleteProfile.setOnClickListener(v -> chooseProfile(true));
+
         LinearLayout actions = card(page, "مدیریت اتصال", "برای حفظ ارتباط هنگام جابه‌جایی بین برنامه‌ها، اعلان دائمی سرویس نمایش داده می‌شود.");
         connectButton = button("اتصال امن", TEAL, Color.WHITE);
         disconnectButton = button("قطع اتصال", 0xFFFFE8E8, 0xFFB3261E);
@@ -313,6 +330,57 @@ public class MainActivity extends Activity {
         page.addView(footer, full(-2));
 
         setContentView(scroll);
+    }
+
+
+    private void saveProfile() {
+        String name = nameInput.getText().toString().trim();
+        String code = codeInput.getText().toString();
+        if (profileVault == null) {
+            Toast.makeText(this, "ذخیره‌سازی امن آماده نیست.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            com.chaquo.python.PyObject parser = com.chaquo.python.Python.getInstance().getModule("bmt_remote");
+            parser.callAttr("parse_code", code);
+            profileVault.put(name, code);
+            Toast.makeText(this, "پروفایل به‌صورت رمزگذاری‌شده ذخیره شد.", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "ذخیره نشد: " + safeMessage(e), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void chooseProfile(boolean delete) {
+        if (profileVault == null) return;
+        try {
+            java.util.List<String> names = profileVault.names();
+            if (names.isEmpty()) {
+                Toast.makeText(this, "هنوز پروفایلی ذخیره نشده است.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String[] items = names.toArray(new String[0]);
+            new AlertDialog.Builder(this)
+                    .setTitle(delete ? "حذف پروفایل" : "بارگذاری پروفایل")
+                    .setItems(items, (dialog, which) -> {
+                        String selected = items[which];
+                        try {
+                            if (delete) {
+                                profileVault.delete(selected);
+                                Toast.makeText(this, "پروفایل حذف شد.", Toast.LENGTH_SHORT).show();
+                            } else {
+                                String code = profileVault.get(selected);
+                                if (code == null) throw new IllegalStateException("پروفایل پیدا نشد.");
+                                nameInput.setText(selected);
+                                codeInput.setText(code);
+                                Toast.makeText(this, "پروفایل بارگذاری شد.", Toast.LENGTH_SHORT).show();
+                            }
+                        } catch (Exception e) {
+                            Toast.makeText(this, "عملیات پروفایل ناموفق بود.", Toast.LENGTH_LONG).show();
+                        }
+                    }).setNegativeButton("انصراف", null).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "خواندن فهرست پروفایل‌ها ممکن نشد.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void pasteCode() {
@@ -399,10 +467,11 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     openButton.setEnabled(true);
                     try {
-                        Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                        startActivity(browser);
+                        Intent portal = new Intent(this, PortalActivity.class);
+                        portal.putExtra("portal_url", url);
+                        startActivity(portal);
                     } catch (Exception e) {
-                        Toast.makeText(this, "مرورگر مناسبی پیدا نشد: " + url, Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "باز کردن پورتال ممکن نشد.", Toast.LENGTH_LONG).show();
                     }
                 });
             } catch (Exception e) {
