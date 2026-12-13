@@ -11,7 +11,7 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
 
-import com.chaquo.python.AndroidPlatform;
+import com.chaquo.python.android.AndroidPlatform;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 
