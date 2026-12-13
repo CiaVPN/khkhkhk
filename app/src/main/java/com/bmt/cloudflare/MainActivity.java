@@ -910,13 +910,13 @@ public class MainActivity extends Activity {
         showMessage(label + " کپی شد.");
     }
 
-    private void runAsync(String title, Work<?> work, Success<Object> success) {
+    private <T> void runAsync(String title, Work<T> work, Success<T> success) {
         if (busy) return;
         setBusy(true);
         appendLog(title + "...");
         executor.execute(() -> {
             try {
-                Object result = work.run();
+                T result = work.run();
                 runOnUiThread(() -> {
                     setBusy(false);
                     success.accept(result);
@@ -928,15 +928,10 @@ public class MainActivity extends Activity {
                     setBusy(false);
                     statusLabel.setText("● عملیات ناموفق");
                     statusLabel.setTextColor(0xFFB3261E);
-                    showMessage("عملیات ناموفق بود:\n" + message);
+                    showMessage("عملیات ناموفق بود:\\n" + message);
                 });
             }
         });
-    }
-
-    @SuppressWarnings("unchecked")
-    private <T> void runAsync(String title, Work<T> work, Success<T> success, boolean typed) {
-        runAsync(title, (Work<?>) work, (Success<Object>) (Success<?>) success);
     }
 
     private void setBusy(boolean value) {
