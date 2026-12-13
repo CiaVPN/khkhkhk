@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "BMTCloudflareAndroid"
-include(":app")
+rootProject.name = "BMTAndroidSuite"
+include(":app", ":remote")
