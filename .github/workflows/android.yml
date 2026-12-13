@@ -40,28 +40,43 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build release APKs
-        run: gradle --no-daemon clean assembleArm64Release assembleArmeabiRelease
+      - name: Build all release APKs
+        run: |
+          gradle --no-daemon clean \
+            :app:assembleArm64Release \
+            :app:assembleArmeabiRelease \
+            :remote:assembleArm64Release \
+            :remote:assembleArmeabiRelease
 
       - name: Collect APKs
         run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/arm64/release/*.apk dist/
-          cp app/build/outputs/apk/armeabi/release/*.apk dist/
-          ls -lh dist
+          mkdir -p dist/cloudflare dist/remote
+          cp app/build/outputs/apk/arm64/release/*.apk dist/cloudflare/
+          cp app/build/outputs/apk/armeabi/release/*.apk dist/cloudflare/
+          cp remote/build/outputs/apk/arm64/release/*.apk dist/remote/
+          cp remote/build/outputs/apk/armeabi/release/*.apk dist/remote/
+          find dist -type f -name '*.apk' -print -exec ls -lh {} \;
 
-      - name: Verify APK alignment and modern signatures
+      - name: Verify APK alignment and signatures
         run: |
-          for apk in dist/*.apk; do
+          for apk in dist/**/*.apk; do
             echo "Checking $apk"
             "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$apk"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
           done
 
-      - name: Upload APK artifacts
+      - name: Upload BMT Remote APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: BMT-Remote-Android-APKs
+          path: dist/remote/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload BMT Cloudflare APKs
         uses: actions/upload-artifact@v4
         with:
           name: BMT-Cloudflare-Android-APKs
-          path: dist/*.apk
+          path: dist/cloudflare/*.apk
           if-no-files-found: error
           retention-days: 30
