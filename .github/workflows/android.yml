@@ -50,6 +50,14 @@ jobs:
           cp app/build/outputs/apk/armeabi/release/*.apk dist/
           ls -lh dist
 
+      - name: Verify APK alignment and modern signatures
+        run: |
+          for apk in dist/*.apk; do
+            echo "Checking $apk"
+            "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
+          done
+
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
