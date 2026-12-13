@@ -687,8 +687,7 @@ public class MainActivity extends Activity {
             saveSettings();
             statusLabel.setText("● ارتباط API تأیید شد");
             statusLabel.setTextColor(0xFF176B4A);
-            showMessage("دسترسی API بررسی شد.
-" +
+            showMessage("دسترسی API بررسی شد.\n" +
                     (result.optBoolean("exists") ? "Worker موجود است." : "Worker هنوز ایجاد نشده است."));
         });
     }
